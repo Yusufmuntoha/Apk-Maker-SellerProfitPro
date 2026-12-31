@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Public-safe account profile for an authenticated SellerProfit Pro user (no email PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "photoURL": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private PII isolated under owner-only subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Synced business settings, marketplace fees, currency rates, tax settings, and scenarios (excludes base64 logos).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "storeName": { "type": "string", "maxLength": 120 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "currencyCode": { "type": "string", "enum": ["IDR", "USD", "SGD", "MYR", "EUR", "CNY", "JPY"] },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "defaultProfitTargetPct": { "type": "number" },
+        "openingCashBalance": { "type": "number" },
+        "monthlyOperationalFixed": { "type": "number" },
+        "monthlyPayrollFixed": { "type": "number" },
+        "exchangeRates": { "type": "object" },
+        "tax": { "type": "object" },
+        "shopeeFees": { "type": "object" },
+        "tiktokFees": { "type": "object" },
+        "scenarios": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "storeName",
+        "ownerName",
+        "currencyCode",
+        "currencySymbol",
+        "defaultProfitTargetPct",
+        "openingCashBalance",
+        "monthlyOperationalFixed",
+        "monthlyPayrollFixed",
+        "exchangeRates",
+        "tax",
+        "shopeeFees",
+        "tiktokFees",
+        "scenarios",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductRecord": {
+      "title": "ProductRecord",
+      "description": "Synced SKU product record belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "hpp": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "initialStock": { "type": "number" },
+        "stockIn": { "type": "number" },
+        "stockOut": { "type": "number" },
+        "minStock": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 120 },
+        "packingCost": { "type": "number" },
+        "marketplace": { "type": "string", "enum": ["shopee", "tiktok", "lainnya", "langsung"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "sku",
+        "name",
+        "category",
+        "hpp",
+        "sellingPrice",
+        "initialStock",
+        "stockIn",
+        "stockOut",
+        "minStock",
+        "supplier",
+        "packingCost",
+        "marketplace",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SaleRecord": {
+      "title": "SaleRecord",
+      "description": "Synced sales transaction record belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "marketplace": { "type": "string", "enum": ["shopee", "tiktok", "lainnya", "langsung"] },
+        "qty": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "hppPerUnit": { "type": "number" },
+        "packingPerUnit": { "type": "number" },
+        "marketplaceFee": { "type": "number" },
+        "adCost": { "type": "number" },
+        "affiliateFee": { "type": "number" },
+        "sellerDiscount": { "type": "number" },
+        "operationalCost": { "type": "number" },
+        "refundAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "productId",
+        "productName",
+        "marketplace",
+        "qty",
+        "unitPrice",
+        "hppPerUnit",
+        "packingPerUnit",
+        "marketplaceFee",
+        "adCost",
+        "affiliateFee",
+        "sellerDiscount",
+        "operationalCost",
+        "refundAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashflowRecord": {
+      "title": "CashflowRecord",
+      "description": "Synced cashflow ledger entry belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "type": { "type": "string", "enum": ["in", "out"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "amount": { "type": "number" },
+        "marketplace": { "type": "string", "enum": ["shopee", "tiktok", "lainnya", "langsung", ""] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "type", "category", "description", "amount", "marketplace", "createdAt", "updatedAt"]
+    },
+    "EmployeeRecord": {
+      "title": "EmployeeRecord",
+      "description": "Synced payroll and employee contribution record belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 100 },
+        "baseSalary": { "type": "number" },
+        "salesCommission": { "type": "number" },
+        "targetBonus": { "type": "number" },
+        "bpjsCost": { "type": "number" },
+        "allowance": { "type": "number" },
+        "attributedRevenue": { "type": "number" },
+        "attributedGrossProfit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "role",
+        "baseSalary",
+        "salesCommission",
+        "targetBonus",
+        "bpjsCost",
+        "allowance",
+        "attributedRevenue",
+        "attributedGrossProfit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserLicense": {
+      "title": "UserLicense",
+      "description": "Authoritative 3-hour trial and owner-approved Rp 79.000 lifetime license status per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "plan": { "type": "string", "enum": ["trial", "lifetime"] },
+        "trialStartedAt": { "type": "string", "format": "date-time" },
+        "trialEndsAt": { "type": "string", "format": "date-time" },
+        "licenseKey": { "type": "string", "maxLength": 64 },
+        "approvalStatus": { "type": "string", "enum": ["none", "pending", "approved", "rejected"] },
+        "paymentNote": { "type": "string", "maxLength": 200 },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "plan",
+        "trialStartedAt",
+        "trialEndsAt",
+        "licenseKey",
+        "approvalStatus",
+        "paymentNote",
+        "approvedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LicenseCode": {
+      "title": "LicenseCode",
+      "description": "One-time activation code generated by admin for Rp 79.000 lifetime buyers.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["lifetime"] },
+        "priceIdr": { "type": "number" },
+        "used": { "type": "boolean" },
+        "usedBy": { "type": "string", "maxLength": 128 },
+        "buyerNote": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "plan", "priceIdr", "used", "usedBy", "buyerNote", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Public-safe user profile document."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private PII subcollection containing email, owner-only."
+    },
+    "/users/{userId}/workspace/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Synced SellerProfit Pro settings and scenario configurations."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductRecord" },
+      "description": "User-scoped inventory products."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleRecord" },
+      "description": "User-scoped sales transactions."
+    },
+    "/users/{userId}/cashflows/{cashflowId}": {
+      "schema": { "$ref": "#/entities/CashflowRecord" },
+      "description": "User-scoped cashflow ledger entries."
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeRecord" },
+      "description": "User-scoped employee payroll entries."
+    },
+    "/licenses/{userId}": {
+      "schema": { "$ref": "#/entities/UserLicense" },
+      "description": "Authoritative trial and lifetime license state per user."
+    },
+    "/licenseCodes/{code}": {
+      "schema": { "$ref": "#/entities/LicenseCode" },
+      "description": "Admin-generated one-time activation codes for permanent Rp 79.000 license."
+    }
+  }
+}

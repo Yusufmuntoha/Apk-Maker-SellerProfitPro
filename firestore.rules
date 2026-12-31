@@ -1,0 +1,452 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'deknuris1@gmail.com';
+    }
+
+    function isValidMarketplace(mp) {
+      return mp is string && mp in ['shopee', 'tiktok', 'lainnya', 'langsung'];
+    }
+
+    function isValidOptionalMarketplace(mp) {
+      return mp is string && mp in ['shopee', 'tiktok', 'lainnya', 'langsung', ''];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserAccount(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.businessName is string && data.businessName.size() <= 120
+        && data.storeName is string && data.storeName.size() <= 120
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.currencyCode is string && data.currencyCode in ['IDR', 'USD', 'SGD', 'MYR', 'EUR', 'CNY', 'JPY']
+        && data.currencySymbol is string && data.currencySymbol.size() <= 8
+        && data.defaultProfitTargetPct is number && data.defaultProfitTargetPct >= -100 && data.defaultProfitTargetPct <= 1000
+        && data.openingCashBalance is number
+        && data.monthlyOperationalFixed is number
+        && data.monthlyPayrollFixed is number
+        && data.exchangeRates is map && data.exchangeRates.keys().size() <= 10
+        && data.tax is map && data.tax.keys().size() <= 15
+        && data.shopeeFees is map && data.shopeeFees.keys().size() <= 15
+        && data.tiktokFees is map && data.tiktokFees.keys().size() <= 15
+        && data.scenarios is list && data.scenarios.size() <= 10
+        && (data.scenarios.size() == 0 || data.scenarios[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category is string && data.category.size() <= 80
+        && data.hpp is number && data.hpp >= 0
+        && data.sellingPrice is number && data.sellingPrice >= 0
+        && data.initialStock is number && data.initialStock >= 0
+        && data.stockIn is number && data.stockIn >= 0
+        && data.stockOut is number && data.stockOut >= 0
+        && data.minStock is number && data.minStock >= 0
+        && data.supplier is string && data.supplier.size() <= 120
+        && data.packingCost is number && data.packingCost >= 0
+        && isValidMarketplace(data.marketplace)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.productId is string && data.productId.size() <= 128
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && isValidMarketplace(data.marketplace)
+        && data.qty is number && data.qty >= 0
+        && data.unitPrice is number && data.unitPrice >= 0
+        && data.hppPerUnit is number && data.hppPerUnit >= 0
+        && data.packingPerUnit is number && data.packingPerUnit >= 0
+        && data.marketplaceFee is number && data.marketplaceFee >= 0
+        && data.adCost is number && data.adCost >= 0
+        && data.affiliateFee is number && data.affiliateFee >= 0
+        && data.sellerDiscount is number && data.sellerDiscount >= 0
+        && data.operationalCost is number && data.operationalCost >= 0
+        && data.refundAmount is number && data.refundAmount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCashflow(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.type is string && data.type in ['in', 'out']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.amount is number && data.amount >= 0
+        && isValidOptionalMarketplace(data.marketplace)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role is string && data.role.size() <= 100
+        && data.baseSalary is number && data.baseSalary >= 0
+        && data.salesCommission is number && data.salesCommission >= 0
+        && data.targetBonus is number && data.targetBonus >= 0
+        && data.bpjsCost is number && data.bpjsCost >= 0
+        && data.allowance is number && data.allowance >= 0
+        && data.attributedRevenue is number && data.attributedRevenue >= 0
+        && data.attributedGrossProfit is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserLicense(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.plan is string && data.plan in ['trial', 'lifetime']
+        && data.trialStartedAt is timestamp
+        && data.trialEndsAt is timestamp
+        && data.licenseKey is string && data.licenseKey.size() <= 64
+        && data.approvalStatus is string && data.approvalStatus in ['none', 'pending', 'approved', 'rejected']
+        && data.paymentNote is string && data.paymentNote.size() <= 200
+        && data.approvedBy is string && data.approvedBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseCode(data, code) {
+      return data.code is string
+        && data.code == code
+        && isValidId(data.code)
+        && data.code.size() >= 4
+        && data.code.size() <= 64
+        && data.plan is string && data.plan == 'lifetime'
+        && data.priceIdr is number && data.priceIdr >= 0
+        && data.used is bool
+        && data.usedBy is string && data.usedBy.size() <= 128
+        && data.buyerNote is string && data.buyerNote.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Licenses (Authoritative 3-hour Trial & Owner-Approved Rp 79.000 Lifetime) ----
+    match /licenses/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && existing().plan in ['trial', 'lifetime'];
+      allow create: if isValidId(userId)
+        && isVerified()
+        && incoming().keys().hasAll(['ownerId', 'email', 'displayName', 'plan', 'trialStartedAt', 'trialEndsAt', 'licenseKey', 'approvalStatus', 'paymentNote', 'approvedBy', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'email', 'displayName', 'plan', 'trialStartedAt', 'trialEndsAt', 'licenseKey', 'approvalStatus', 'paymentNote', 'approvedBy', 'createdAt', 'updatedAt'])
+        && isValidUserLicense(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().plan == 'trial'
+            && incoming().licenseKey == ''
+            && incoming().approvalStatus == 'none'
+            && incoming().paymentNote == ''
+            && incoming().approvedBy == ''
+            && incoming().trialStartedAt == request.time
+            && incoming().trialEndsAt >= request.time + duration.value(178, 'm')
+            && incoming().trialEndsAt <= request.time + duration.value(182, 'm')
+          )
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserLicense(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner (Yusuf Muntoha) approves, rejects, or revokes permanent access
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'trialEndsAt', 'licenseKey', 'approvalStatus', 'paymentNote', 'approvedBy', 'displayName', 'email', 'updatedAt']))
+          // Tier 2A: Buyer submits payment confirmation request (strictly remains 'trial' until owner approves!)
+          || (
+            isOwner(userId)
+            && !(existing().plan == 'lifetime' && ('approvalStatus' in existing()) && existing().approvalStatus == 'approved')
+            && incoming().plan == 'trial'
+            && incoming().approvalStatus == 'pending'
+            && incoming().licenseKey == ''
+            && incoming().approvedBy == ''
+            && incoming().trialStartedAt == existing().trialStartedAt
+            && incoming().trialEndsAt == existing().trialEndsAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'licenseKey', 'approvalStatus', 'paymentNote', 'approvedBy', 'email', 'displayName', 'updatedAt'])
+          )
+          // Tier 2B: Buyer redeems an unused one-time code created exclusively by owner Yusuf Muntoha
+          || (
+            isOwner(userId)
+            && existing().plan == 'trial'
+            && incoming().plan == 'lifetime'
+            && incoming().approvalStatus == 'approved'
+            && incoming().approvedBy == 'Yusuf Muntoha (Kode)'
+            && incoming().trialStartedAt == existing().trialStartedAt
+            && incoming().trialEndsAt == existing().trialEndsAt
+            && incoming().licenseKey.size() >= 4
+            && isValidId(incoming().licenseKey)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'licenseKey', 'approvalStatus', 'approvedBy', 'paymentNote', 'updatedAt'])
+            && exists(/databases/$(database)/documents/licenseCodes/$(incoming().licenseKey))
+            && get(/databases/$(database)/documents/licenseCodes/$(incoming().licenseKey)).data.used == false
+            && getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().licenseKey)).data.used == true
+            && getAfter(/databases/$(database)/documents/licenseCodes/$(incoming().licenseKey)).data.usedBy == request.auth.uid
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---- One-Time Activation Codes (Admin Created, Atomic User Redemption) ----
+    match /licenseCodes/{code} {
+      allow get: if isValidId(code) && isVerified();
+      allow list: if isAdmin() && existing().plan == 'lifetime';
+      allow create: if isValidId(code)
+        && isAdmin()
+        && incoming().keys().hasAll(['code', 'plan', 'priceIdr', 'used', 'usedBy', 'buyerNote', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['code', 'plan', 'priceIdr', 'used', 'usedBy', 'buyerNote', 'createdAt', 'updatedAt'])
+        && isValidLicenseCode(incoming(), code)
+        && incoming().used == false
+        && incoming().usedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(code)
+        && isVerified()
+        && isValidLicenseCode(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().plan == existing().plan
+        && incoming().priceIdr == existing().priceIdr
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['buyerNote', 'used', 'usedBy', 'updatedAt']))
+          || (
+            existing().used == false
+            && incoming().used == true
+            && incoming().usedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'usedBy', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/licenses/$(request.auth.uid)).data.plan == 'lifetime'
+            && getAfter(/databases/$(database)/documents/licenses/$(request.auth.uid)).data.licenseKey == code
+          )
+        );
+      allow delete: if isValidId(code) && isAdmin();
+    }
+
+    // ---- Users (Public-safe profile, NO email PII) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // ---- Private PII Subcollection ----
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'email', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'email', 'createdAt', 'updatedAt'])
+          && isValidPrivateProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && isValidPrivateProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Workspace Settings ----
+      match /workspace/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'businessName', 'storeName', 'ownerName', 'currencyCode', 'currencySymbol', 'defaultProfitTargetPct', 'openingCashBalance', 'monthlyOperationalFixed', 'monthlyPayrollFixed', 'exchangeRates', 'tax', 'shopeeFees', 'tiktokFees', 'scenarios', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'businessName', 'storeName', 'ownerName', 'currencyCode', 'currencySymbol', 'defaultProfitTargetPct', 'openingCashBalance', 'monthlyOperationalFixed', 'monthlyPayrollFixed', 'exchangeRates', 'tax', 'shopeeFees', 'tiktokFees', 'scenarios', 'createdAt', 'updatedAt'])
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'storeName', 'ownerName', 'currencyCode', 'currencySymbol', 'defaultProfitTargetPct', 'openingCashBalance', 'monthlyOperationalFixed', 'monthlyPayrollFixed', 'exchangeRates', 'tax', 'shopeeFees', 'tiktokFees', 'scenarios', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Products ----
+      match /products/{productId} {
+        allow get: if isValidId(userId) && isValidId(productId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(productId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'sku', 'name', 'category', 'hpp', 'sellingPrice', 'initialStock', 'stockIn', 'stockOut', 'minStock', 'supplier', 'packingCost', 'marketplace', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'sku', 'name', 'category', 'hpp', 'sellingPrice', 'initialStock', 'stockIn', 'stockOut', 'minStock', 'supplier', 'packingCost', 'marketplace', 'createdAt', 'updatedAt'])
+          && isValidProduct(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(productId)
+          && isOwner(userId)
+          && isValidProduct(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'category', 'hpp', 'sellingPrice', 'initialStock', 'stockIn', 'stockOut', 'minStock', 'supplier', 'packingCost', 'marketplace', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(productId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Sales ----
+      match /sales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(saleId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'date', 'productId', 'productName', 'marketplace', 'qty', 'unitPrice', 'hppPerUnit', 'packingPerUnit', 'marketplaceFee', 'adCost', 'affiliateFee', 'sellerDiscount', 'operationalCost', 'refundAmount', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'date', 'productId', 'productName', 'marketplace', 'qty', 'unitPrice', 'hppPerUnit', 'packingPerUnit', 'marketplaceFee', 'adCost', 'affiliateFee', 'sellerDiscount', 'operationalCost', 'refundAmount', 'createdAt', 'updatedAt'])
+          && isValidSale(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(saleId)
+          && isOwner(userId)
+          && isValidSale(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'productId', 'productName', 'marketplace', 'qty', 'unitPrice', 'hppPerUnit', 'packingPerUnit', 'marketplaceFee', 'adCost', 'affiliateFee', 'sellerDiscount', 'operationalCost', 'refundAmount', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(saleId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Cashflows ----
+      match /cashflows/{cashflowId} {
+        allow get: if isValidId(userId) && isValidId(cashflowId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(cashflowId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'date', 'type', 'category', 'description', 'amount', 'marketplace', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'date', 'type', 'category', 'description', 'amount', 'marketplace', 'createdAt', 'updatedAt'])
+          && isValidCashflow(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(cashflowId)
+          && isOwner(userId)
+          && isValidCashflow(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'type', 'category', 'description', 'amount', 'marketplace', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(cashflowId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Employees ----
+      match /employees/{employeeId} {
+        allow get: if isValidId(userId) && isValidId(employeeId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(employeeId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'role', 'baseSalary', 'salesCommission', 'targetBonus', 'bpjsCost', 'allowance', 'attributedRevenue', 'attributedGrossProfit', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'name', 'role', 'baseSalary', 'salesCommission', 'targetBonus', 'bpjsCost', 'allowance', 'attributedRevenue', 'attributedGrossProfit', 'createdAt', 'updatedAt'])
+          && isValidEmployee(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(employeeId)
+          && isOwner(userId)
+          && isValidEmployee(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'baseSalary', 'salesCommission', 'targetBonus', 'bpjsCost', 'allowance', 'attributedRevenue', 'attributedGrossProfit', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(employeeId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

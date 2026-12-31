@@ -1,0 +1,6 @@
+{
+  "name": "SELLERPROFIT PRO",
+  "description": "Simulator bisnis e-commerce, kalkulator profit, analisis keuangan, dan manajemen inventory untuk seller TikTok Shop dan Shopee di Indonesia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
